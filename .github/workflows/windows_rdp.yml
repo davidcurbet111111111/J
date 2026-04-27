@@ -1,0 +1,43 @@
+name: Windows-CRD-RDP-CMD
+
+on:
+  workflow_dispatch:
+    inputs:
+      auth_code:
+        description: 'Вставьте CMD команду из Google CRD'
+        required: true
+      six_digit_pin:
+        description: 'Введите 6-значный PIN'
+        required: true
+        default: '123456'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360 # Максимум 6 часов
+
+    steps:
+    - name: Download & Install Chrome Remote Desktop
+      shell: cmd
+      run: |
+        curl -L -o crd.msi https://google.com
+        msiexec /i crd.msi /qn
+
+    - name: Start Chrome Remote Desktop
+      shell: cmd
+      run: |
+        ${{ github.event.inputs.auth_code }} --pin=${{ github.event.inputs.six_digit_pin }}
+
+    - name: Keep Running (CMD Loop)
+      shell: cmd
+      run: |
+        @echo off
+        echo ====================================================
+        echo RDP IS READY! Connect at: https://google.com
+        echo PIN is: ${{ github.event.inputs.six_digit_pin }}
+        echo Keep running... Press CTRL+C to stop in this logs view.
+        echo ====================================================
+        :keepalive
+        echo [%time%] CRD is running...
+        timeout /t 60 >nul
+        goto keepalive
